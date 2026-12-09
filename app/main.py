@@ -1,17 +1,20 @@
-"""FastAPI app. Milestone 1: only a health check."""
+"""FastAPI app: routers and the health check."""
 
-import psycopg
 import redis
 from fastapi import FastAPI, Response
+from sqlalchemy import text
 
+from app.api import jobs
 from app.config import settings
+from app.db import engine
 
 app = FastAPI(title="FoldQueue")
+app.include_router(jobs.router)
 
 
 def check_database() -> None:
-    with psycopg.connect(settings.database_url, connect_timeout=2) as conn:
-        conn.execute("SELECT 1")
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
 
 
 def check_redis() -> None:
