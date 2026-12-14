@@ -1,4 +1,13 @@
 # Local development stack. The credentials here are for local use only.
+
+# Settings shared by the API and the worker
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql+psycopg://foldqueue:foldqueue@postgres:5432/foldqueue
+  REDIS_URL: redis://redis:6379/0
+  S3_ENDPOINT_URL: http://minio:9000
+  S3_ACCESS_KEY: foldqueue
+  S3_SECRET_KEY: foldqueue-dev-secret
+
 services:
   api:
     build: .
@@ -6,9 +15,7 @@ services:
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports:
       - "8000:8000"
-    environment:
-      DATABASE_URL: postgresql+psycopg://foldqueue:foldqueue@postgres:5432/foldqueue
-      REDIS_URL: redis://redis:6379/0
+    environment: *app-environment
     volumes:
       - .:/code  # live code reload while developing
     depends_on:
@@ -16,6 +23,31 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  worker:
+    build: .
+    command: celery -A app.worker.celery_app worker --loglevel=info --concurrency=4
+    environment: *app-environment
+    volumes:
+      - .:/code
+    depends_on:
+      api:
+        condition: service_started  # the API applies migrations first
+      minio:
+        condition: service_started  # the image has no tools for a health check
+
+  minio:
+    # MinIO stopped publishing free images on Docker Hub in 2025; Chainguard builds one
+    image: cgr.dev/chainguard/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: foldqueue
+      MINIO_ROOT_PASSWORD: foldqueue-dev-secret
+    ports:
+      - "9000:9000"  # S3 API
+      - "9001:9001"  # web console, to browse the structure files
+    volumes:
+      - minio-data:/data
 
   postgres:
     image: postgres:16
@@ -45,3 +77,4 @@ services:
 
 volumes:
   postgres-data:
+  minio-data:

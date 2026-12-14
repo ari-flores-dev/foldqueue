@@ -1,0 +1,8 @@
+REMARK  Test fixture: pLDDT in the B-factor column, two chains
+ATOM      1  N   MET A   1       1.500   0.000   0.000  1.00 35.50           N
+ATOM      2  CA  MET A   1       3.000   0.000   0.000  1.00 35.50           C
+ATOM      3  C   MET A   1       4.500   0.000   0.000  1.00 35.50           C
+ATOM      4  N   ALA A   2       6.000   0.000   0.000  1.00 92.25           N
+ATOM      5  CA  ALA A   2       7.500   0.000   0.000  1.00 92.25           C
+ATOM      6  CA  GLY B   1       9.000   0.000   0.000  1.00 71.00           C
+END

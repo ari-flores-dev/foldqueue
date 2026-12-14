@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, ForeignKey, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -37,3 +37,33 @@ class Job(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
+
+    protein: Mapped[Protein] = relationship()
+
+
+class Prediction(Base):
+    """One predicted model. AlphaFold Server imports give 5 ranked models per job."""
+
+    __tablename__ = "predictions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id"), index=True)
+    protein_id: Mapped[int] = mapped_column(ForeignKey("proteins.id"), index=True)
+    rank: Mapped[int] = mapped_column(default=0)
+    mean_plddt: Mapped[float]
+    ptm: Mapped[float | None]
+    iptm: Mapped[float | None]
+    structure_key: Mapped[str] = mapped_column(String(300))  # object key in MinIO
+    format: Mapped[str] = mapped_column(String(10))  # pdb / cif
+
+
+class ResidueScore(Base):
+    """Per-residue confidence, so you can query e.g. all residues below pLDDT 50."""
+
+    __tablename__ = "residue_scores"
+
+    prediction_id: Mapped[int] = mapped_column(ForeignKey("predictions.id"), primary_key=True)
+    chain: Mapped[str] = mapped_column(String(4), primary_key=True)
+    residue_index: Mapped[int] = mapped_column(primary_key=True)
+    residue_name: Mapped[str] = mapped_column(String(3))
+    plddt: Mapped[float]
